@@ -159,7 +159,7 @@ Every pull request runs the following gates automatically via GitHub Actions. Th
 | **Mermaid render gate** | `verify_mermaid.mjs` | Every diagram parses with the real engine |
 | **Finding baseline freshness** | `finding_baseline.py status --strict` | No accepted finding that the oracles no longer produce |
 | **Workflow contracts** | `pytest tests/test_workflow_contracts.py` | Commands resolve against the real CLIs; no `${{ }}` in `run:`; actions SHA-pinned |
-| **Workflow lint** | `actionlint` (pinned, checksum-verified) | Zero expression, shell, or injection findings |
+| **Workflow lint** | `dan-petty/github-workflows/.github/workflows/lint.yml` (pinned to the commit of a release) | No finding of `actionlint`, `shellcheck` or `zizmor --offline` |
 | **Fuzzing regression corpus** | `fuzz_harness.py replay` | Zero crashes, hash-seed divergences, or non-convergent repairs |
 | **Reliability objectives** | `reliability_slo.py status --history docs/reliability/iterations` | No exhausted or burning error budget |
 | **JSON schema lint** | `python -m json.tool` | Valid JSON |
