@@ -207,3 +207,8 @@ For AI agents operating in this repository, see [`AGENTS.md`](AGENTS.md) — spe
 ```text
 issue with one type/ label → TDD → local sentinel → PR → pr-sentinel → merge → recursive-hardening (needs-guardrail label only) → AGENTS.md update
 ```
+
+```mermaid
+flowchart LR
+    ScratchA["scratch probe"] -->
+```
