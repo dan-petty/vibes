@@ -154,18 +154,6 @@ jobs:
         run: |
           python tools/docs_validator.py --strict
 
-      - name: Lint GitHub Actions Workflows
-        env:
-          ACTIONLINT_VERSION: "1.7.12"
-          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
-        run: |
-          archive="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
-          curl -fsSL -o "$archive" \
-            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${archive}"
-          echo "${ACTIONLINT_SHA256}  ${archive}" | sha256sum --check --strict
-          tar -xzf "$archive" actionlint
-          ./actionlint -color
-
       - name: Verify Every Mermaid Diagram Renders
         run: |
           npm ci --ignore-scripts
@@ -186,12 +174,18 @@ jobs:
         run: |
           python tools/reliability_slo.py status --history docs/reliability/iterations
 
+  workflows:
+    name: Workflows
+    uses: dan-petty/github-workflows/.github/workflows/lint.yml@7af43311163a85115014ed2cefa152470f5b1cce # v0.4.0
+    permissions:
+      contents: read # Check out the repository.
+
   gate:
     # The one check that a ruleset requires. Its name does not change with the Python matrix.
     # Each other job of this workflow belongs in `needs`.
     name: CI gate
     if: always()
-    needs: [code-scanning, certify]
+    needs: [code-scanning, certify, workflows]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
