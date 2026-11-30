@@ -34,7 +34,7 @@ python examples/ast-invariant-sentinel/sentinel.py tools examples tests benchmar
 python tools/docs_validator.py
 
 # Verify every Mermaid diagram actually renders (authoritative gate, also run in CI)
-npm install --no-save mermaid@11 jsdom@30
+npm ci --ignore-scripts
 node tools/verify_mermaid.mjs .
 
 # Self-healing: auto-fix Mermaid label quoting and unclosed fences
@@ -53,7 +53,7 @@ python tools/docs_validator.py --fix
 | Executable reference app | `examples/<slug>/` | `<slug>.py`, `test_<slug>.py`, `README.md` |
 | Foundational docs | `docs/` | Descriptive SCREAMING-KEBAB names |
 
-Never scatter loose files in the repo root. It holds only the repository-level documents (`README.md`, `LICENSE`, `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`), the agent pointers to `AGENTS.md` (`CLAUDE.md`, `GEMINI.md`), tooling configuration (`pyproject.toml`, `pytest.ini`, `.pre-commit-config.yaml`, `.gitignore`) and the files of the repository template of dan-petty/github-workflows (`.copier-answers.yml`, `.devops/`, `github/`, `openspec/`).
+Never scatter loose files in the repo root. It holds only the repository-level documents (`README.md`, `LICENSE`, `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`), the agent pointers to `AGENTS.md` (`CLAUDE.md`, `GEMINI.md`), tooling configuration (`pyproject.toml`, `pytest.ini`, `package.json`, `package-lock.json`, `.pre-commit-config.yaml`, `.gitignore`) and the files of the repository template of dan-petty/github-workflows (`.copier-answers.yml`, `.devops/`, `github/`, `openspec/`).
 
 ---
 
@@ -148,7 +148,7 @@ flowchart LR
     PC -.->|"a subset of the CI checks,<br/>before the code leaves the machine"| CI
 ```
 
-Every pull request runs the following gates automatically via GitHub Actions:
+Every pull request runs the following gates automatically via GitHub Actions. The job `CI gate` of [`ci.yml`](.github/workflows/ci.yml) gives one result for all jobs of that workflow:
 
 | Gate | Tool | Threshold |
 |---|---|---|

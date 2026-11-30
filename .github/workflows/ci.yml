@@ -10,10 +10,17 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels the older run of that pull request. A push to main and a
+# manual run get a group of their own: GitHub also cancels a pending run of a shared group.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   code-scanning:
     name: Publish Findings to Code Scanning
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # A fork's pull request has no write token, so the upload would fail for a contributor
     # who did nothing wrong. Generation still runs everywhere; only publication is gated.
     permissions:
@@ -22,6 +29,8 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -58,6 +67,7 @@ jobs:
   certify:
     name: Verify Invariants & Test Suites
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       matrix:
         python-version: ["3.15"]
@@ -65,6 +75,8 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -156,10 +168,10 @@ jobs:
 
       - name: Verify Every Mermaid Diagram Renders
         run: |
-          npm install --no-save mermaid@11 jsdom@30
+          npm ci --ignore-scripts
           node tools/verify_mermaid.mjs .
 
-      # Deliberately after the npm install above. Every earlier gate runs against a
+      # Deliberately after the npm ci above. Every earlier gate runs against a
       # clean checkout, so none of them can see an instrument that mistakes a vendored
       # dependency for repository source; that defect only exists once one is on disk.
       - name: Verify Instruments Agree On the Corpus (Dependencies Installed)
@@ -174,3 +186,17 @@ jobs:
         run: |
           python tools/reliability_slo.py status --history docs/reliability/iterations
 
+  gate:
+    # The one check that a ruleset requires. Its name does not change with the Python matrix.
+    # Each other job of this workflow belongs in `needs`.
+    name: CI gate
+    if: always()
+    needs: [code-scanning, certify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require Each Needed Job to Succeed
+        uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+        with:
+          jobs: ${{ toJSON(needs) }}

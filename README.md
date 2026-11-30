@@ -265,7 +265,6 @@ flowchart LR
 - [**Milestone Scope Governor & Release Air-Lock Oracle (`tools/milestone_governor.py`)**](./tools/milestone_governor.py): Detects the Milestone Horizon Inflation Trap and scope cascades in autonomous AI agent workflows. Models a 3-phase milestone lifecycle (`INTAKE` → `AIR_LOCKED` → `FROZEN`), computes rolling Scope Injection Velocity ($V_{\text{scope}}$), Burn Velocity ($V_{\text{burn}}$), and the Convergence Ratio ($C_R$, with a warning below 1.2), and lists retained P0 blockers vs. `vNext` rollover candidates with OASIS SARIF 2.1.0 telemetry export. It edits no issue, and `devops-cli` never adopted it.
 - [**Conversation-to-Case-Study Synthesizer (`tools/conversation_synthesizer.py`)**](./tools/conversation_synthesizer.py): Automated pipeline ingesting raw agent trajectory logs (JSONL transcripts), enforcing zero-trust redaction (RFC 5737 IPs, example.com hostnames, secret masking, user path generalization), extracting quantitative telemetry and AST complexity metrics, and drafting structured 5-section observation reports with Mermaid diagrams.
 - [**Continuous Quality Gate (`.github/workflows/ci.yml`)**](./.github/workflows/ci.yml): Multi-version Python test matrix and AST Invariant Sentinel validation.
-- [**CodeQL Static Analysis (`.github/workflows/codeql.yml`)**](./.github/workflows/codeql.yml): CodeQL's default security queries over the Python code and the GitHub Actions workflows.
 - [**PR Architectural Sentinel (`.github/workflows/pr-sentinel.yml`)**](./.github/workflows/pr-sentinel.yml): Runs the AST invariant sentinel on the Python files a pull request changes and fails on complexity creep or private IP literals.
 - [**Recursive Self-Hardening (`.github/workflows/recursive-hardening.yml`)**](./.github/workflows/recursive-hardening.yml): After a pull request labeled `needs-guardrail` merges, opens a follow-up issue labeled `type/docs` if the pull request added no line to `AGENTS.md`. Apply the label to a defect fix that a written rule would have prevented; the `type/bug` label alone starts no audit. It does not block the merge.
 - [**Scheduled Instrument Fuzzing (`.github/workflows/fuzz.yml`)**](./.github/workflows/fuzz.yml): Daily exploration and cross-hash-seed determinism check, publishing minimized inputs as artifacts rather than committing them.
@@ -300,10 +299,9 @@ This repository is distributed under the terms of the [Apache License, Version 2
 │   ├── copilot-instructions.md        # Pointer that sends GitHub Copilot to AGENTS.md
 │   ├── labels.yml                     # Scope and repository labels (template)
 │   ├── project-template.json          # Declarative GitHub Projects v2 schema template
-│   ├── renovate.json                  # Renovate update PRs: actions, hooks, pip floors, images
+│   ├── renovate.json                  # Renovate update PRs: actions, hooks, pip floors, npm packages, images
 │   └── workflows/                     # Autonomous recursive CI/CD workflows
 │       ├── ci.yml                     # Multi-version test & AST invariant certification
-│       ├── codeql.yml                 # CodeQL default security queries (Python, Actions)
 │       ├── fuzz.yml                   # Daily instrument fuzzing & hash-seed determinism check
 │       ├── pr-sentinel.yml            # Automated PR diff invariant gate & certification
 │       ├── pr-title.yml               # PR title check: calls the reusable workflow of infra
@@ -316,8 +314,10 @@ This repository is distributed under the terms of the [Apache License, Version 2
 ├── GEMINI.md                          # Pointer that loads AGENTS.md into Gemini CLI
 ├── LICENSE                            # Apache 2.0 open-source license
 ├── README.md                          # Repository homepage and exhibition tour (this file)
-├── pyproject.toml                     # Project metadata and the single dependency manifest
+├── pyproject.toml                     # Project metadata and the single Python dependency manifest
 ├── pytest.ini                         # Isolated test config preventing parent plugin discovery
+├── package.json                       # Node packages of the Mermaid render gate
+├── package-lock.json                  # Locked Node packages that CI installs with npm ci
 │
 ├── github/                            # GitHub settings baseline that `devops repos onboard` applies
 │

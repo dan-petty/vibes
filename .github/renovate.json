@@ -6,6 +6,7 @@
   ],
   "labels": ["type/chore"],
   "commitMessagePrefix": "chore:",
+  "rebaseWhen": "behind-base-branch",
   "dependencyDashboard": {
     "labels": ["type/chore"]
   },

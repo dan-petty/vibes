@@ -23,9 +23,14 @@ jobs:
   explore:
     name: Search For New Failing Inputs
     runs-on: ubuntu-latest
+    # A scheduled search takes about 3 minutes. The limit leaves room for a manual run with
+    # more cases.
+    timeout-minutes: 30
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
