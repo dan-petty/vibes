@@ -2,8 +2,10 @@ name: PR Title
 
 # release-please reads the title of each squash commit on main as a Conventional Commit, so the
 # reusable workflow pr-title.yml of dan-petty/github-workflows checks the title of each pull request
-# into main. A scope is one of the scope/* labels of .github/labels.yml, or main, the scope of the
-# release pull request.
+# into main. A scope is one of the input scopes: the scopes of the answer scopes, which also give
+# the scope/* labels of .github/labels.yml, and ci, deps, docs, main and spec of every repository.
+# Change the answer with `copier update --data scopes=<scopes>`, not this file. The input runs-on
+# takes the repository variable RUNNER. When it is not set, the check runs on ubuntu-26.04.
 # The caller pins the commit of the release tag of dan-petty/github-workflows that rendered this
 # file, with the tag in a comment: the form of a digest pin of the github-actions manager of
 # Renovate. Only `copier update` changes both: Renovate leaves this pin to the template.
@@ -18,7 +20,14 @@ permissions: {}
 jobs:
   pr-title:
     name: PR title
-    uses: dan-petty/github-workflows/.github/workflows/pr-title.yml@c1a7286ac879cc7aadba76654037b1a5fe9e0712 # v0.3.2
+    uses: dan-petty/github-workflows/.github/workflows/pr-title.yml@7af43311163a85115014ed2cefa152470f5b1cce # v0.4.0
     permissions:
-      contents: read # Read .github/labels.yml.
-      pull-requests: read # Read the title and the commits of the pull request.
+      pull-requests: read # Read the title of the pull request.
+    with:
+      runs-on: ${{ vars.RUNNER }}
+      scopes: |
+        ci
+        deps
+        docs
+        main
+        spec
