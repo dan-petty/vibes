@@ -26,9 +26,8 @@ uv.lock
 target/
 Cargo.lock
 
-# Node tooling for the Mermaid render gate (installed transiently)
+# Node packages of the Mermaid render gate; package-lock.json pins them
 node_modules/
-package-lock.json
 
 # Local secrets: ignore every .env variant, keep the committed template
 .env
