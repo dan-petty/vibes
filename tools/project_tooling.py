@@ -27,6 +27,10 @@ class HardeningAuditResult:
 
 
 AGENTS_FILENAME = "AGENTS.md"
+# `recursive-hardening.yml` opens an issue on this code only. The interpreter exits 1 on a
+# crash and argparse exits 2 on a usage error, so the verdict uses neither: a command that
+# failed must never read as a diff that was judged and found without a guardrail.
+EXIT_NON_COMPLIANT = 3
 # Both header forms. A real `git diff` emits `diff --git`, but a patch fragment or a plain
 # `diff -u` carries only the `+++` line, and a parser that recognized one form would report
 # zero additions for the other -- silently, which is the failure this function exists to end.
@@ -125,7 +129,7 @@ def audit_self_hardening(diff_text: str, is_defect_fix: bool = False) -> Hardeni
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """CLI dispatcher for autonomous project tooling."""
+    """CLI dispatcher: 0 for a compliant diff, `EXIT_NON_COMPLIANT` for a diff that is not."""
     parser = argparse.ArgumentParser(description="Autonomous GitHub Project Tooling & Recursive Engine")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -140,7 +144,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print("🔄 Recursive Self-Hardening Audit:")
     print(f"   Compliant: {audit.is_compliant}")
     print(f"   Summary: {audit.summary}")
-    return 0 if audit.is_compliant else 1
+    return 0 if audit.is_compliant else EXIT_NON_COMPLIANT
 
 
 if __name__ == "__main__":

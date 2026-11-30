@@ -1,5 +1,6 @@
 """Unit tests for Autonomous Project Tooling and Recursive Engine."""
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -12,6 +13,8 @@ from project_tooling import (
     count_guardrail_lines,
     main,
 )
+
+_TOOL = Path(__file__).resolve().parent.parent / "tools" / "project_tooling.py"
 
 
 def test_audit_self_hardening_defect_without_agents_md_fails():
@@ -64,7 +67,7 @@ def test_main_verify_hardening_exit_code_carries_the_verdict(tmp_path: Path) -> 
     """recursive-hardening.yml branches on this exit code, so it must reflect compliance."""
     diff = tmp_path / "pr.diff"
     diff.write_text("+++ b/src/thing.py\n+def fixed(): ...\n", encoding="utf-8")
-    assert main(["verify-hardening", "--diff-file", str(diff), "--is-defect"]) == 1
+    assert main(["verify-hardening", "--diff-file", str(diff), "--is-defect"]) == 3
 
     diff.write_text(
         "+++ b/AGENTS.md\n"
@@ -72,6 +75,33 @@ def test_main_verify_hardening_exit_code_carries_the_verdict(tmp_path: Path) -> 
         encoding="utf-8",
     )
     assert main(["verify-hardening", "--diff-file", str(diff), "--is-defect"]) == 0
+
+
+@pytest.mark.parametrize(
+    "content", [None, b"+++ b/AGENTS.md\n+caf\xe9\n"], ids=["absent-diff", "diff-that-is-not-utf-8"]
+)
+def test_a_command_error_and_a_verdict_exit_with_different_codes(
+    tmp_path: Path, content: bytes | None
+) -> None:
+    """A crash that exits like a verdict makes the workflow open an issue for its own failure."""
+    broken = tmp_path / "broken.diff"
+    if content is not None:
+        broken.write_bytes(content)
+    non_compliant = tmp_path / "non_compliant.diff"
+    non_compliant.write_text("+++ b/src/thing.py\n+def fixed(): ...\n", encoding="utf-8")
+
+    # A process, not a call of `main`: the interpreter sets the exit code of a crash.
+    codes = tuple(
+        subprocess.run(
+            [sys.executable, str(_TOOL), "verify-hardening", "--diff-file", str(diff), "--is-defect"],
+            capture_output=True,
+            timeout=60,
+            check=False,
+        ).returncode
+        for diff in (broken, non_compliant)
+    )
+
+    assert codes == (1, 3)
 
 
 def test_main_rejects_an_unknown_subcommand() -> None:

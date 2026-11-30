@@ -14,11 +14,14 @@ jobs:
     name: Verify Instruction Hardening on Merged Defect
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          # The repository is public, so the fetch below needs no token on disk.
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -65,7 +68,7 @@ jobs:
           #
           # Walking back `commits` from the merge sha covers all three strategies: one for
           # squash and merge, N for rebase.
-          git fetch --quiet --depth=$((COMMITS + 2)) origin "${MERGE_SHA}" 2>/dev/null || true
+          git fetch --quiet --depth=$((COMMITS + 2)) origin "${MERGE_SHA}"
           if git merge-base --is-ancestor "${BASE_SHA}" "${MERGE_SHA}" 2>/dev/null; then
             RANGE_START="${BASE_SHA}"
           else
@@ -81,9 +84,17 @@ jobs:
             exit 1
           fi
 
+          # Exit code 3 is the verdict "no guardrail" (`EXIT_NON_COMPLIANT`). Each other
+          # non-zero code is a failure of the command: it fails the job and opens no issue.
+          status=0
           python tools/project_tooling.py verify-hardening \
             --diff-file /tmp/pr_diff.patch \
-            --is-defect || echo "hardening_failed=true" >> "$GITHUB_ENV"
+            --is-defect || status=$?
+          if [ "${status}" -eq 3 ]; then
+            echo "hardening_failed=true" >> "$GITHUB_ENV"
+          else
+            exit "${status}"
+          fi
 
       - name: Open Self-Hardening Issue if Hardening Missing
         if: env.hardening_failed == 'true'
