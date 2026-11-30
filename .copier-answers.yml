@@ -13,6 +13,6 @@ extra_labels:
         description: Defect fix that a written AGENTS.md rule would have prevented;
             recursive-hardening.yml audits it
 release_flow: false
-required_checks: ''
+required_checks: CI gate
 scope_descriptions: {}
 scopes: ''
