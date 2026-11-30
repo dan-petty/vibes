@@ -164,7 +164,7 @@ Every pull request runs the following gates automatically via GitHub Actions:
 | **Reliability objectives** | `reliability_slo.py status --history docs/reliability/iterations` | No exhausted or burning error budget |
 | **JSON schema lint** | `python -m json.tool` | Valid JSON |
 
-The PR sentinel ([`.github/workflows/pr-sentinel.yml`](.github/workflows/pr-sentinel.yml)) audits only your **changed Python files** and posts prescriptive feedback on invariant violations. Passing earns the `certified-by-sentinel` label, and a later run that does not pass removes it.
+The PR sentinel ([`.github/workflows/pr-sentinel.yml`](.github/workflows/pr-sentinel.yml)) audits only your **changed Python files** and posts prescriptive feedback on invariant violations. Each run removes the `certified-by-sentinel` label first and adds it again only when the audit passes.
 
 ---
 

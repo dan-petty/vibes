@@ -31,7 +31,7 @@ How the audit workflows `pr-sentinel.yml` and `recursive-hardening.yml` tell the
 - **THEN** the run of the workflow is green, and one new issue names the pull request
 
 ### Requirement: A run that does not pass certifies nothing
-`pr-sentinel.yml` SHALL run `git diff` as its own command, so that its failure fails the job. When the job of a pull request from this repository fails or is cancelled, the workflow SHALL remove the label `certified-by-sentinel`.
+`pr-sentinel.yml` SHALL run `git diff` as its own command, so that its failure fails the job. For a pull request from this repository, the first step of the job SHALL remove the label `certified-by-sentinel`, and only a passed audit SHALL add it again.
 
 #### Scenario: The workflow is validated
 - **WHEN** a developer runs `actionlint .github/workflows/pr-sentinel.yml`
@@ -40,6 +40,17 @@ How the audit workflows `pr-sentinel.yml` and `recursive-hardening.yml` tell the
 #### Scenario: A violation follows a certified commit
 - **WHEN** a pull request with the label `certified-by-sentinel` gets a commit that holds an invariant violation
 - **THEN** the job fails, and the pull request does not have the label
+
+### Requirement: Each added or changed Python file is audited
+`pr-sentinel.yml` SHALL give the sentinel each Python file that the pull request adds or changes, as a path, for each file name that Git accepts. A file name SHALL NOT act as an option of the sentinel.
+
+#### Scenario: A file name is not ASCII
+- **WHEN** a pull request adds a Python file with a non-ASCII name that holds an invariant violation
+- **THEN** the job fails, and the report names the file
+
+#### Scenario: A file name looks like an option
+- **WHEN** a pull request adds a file named `--ignore=ZeroTrustSanitization,x.py` and a file with a private address
+- **THEN** the job fails, and the report names the private address
 
 ### Requirement: The violation comment needs a violation report
 `pr-sentinel.yml` SHALL post the violation comment only when the sentinel prints its violation report.

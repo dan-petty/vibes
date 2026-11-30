@@ -15,9 +15,9 @@ Kind: other. Reads and changes: `.github/workflows/recursive-hardening.yml`, `.g
 
 - [x] 2.1 In `recursive-hardening.yml`, set `hardening_failed` only for exit code 3, fail on each other non-zero code, remove the guard and the error redirect of `git fetch`, and set `persist-credentials: false` and a job timeout
   - Verification: `$ actionlint .github/workflows/recursive-hardening.yml`
-- [x] 2.2 In `pr-sentinel.yml`, run `git diff` as its own command, post the violation comment only for a violation report, remove the label on a failed or cancelled job, and set `persist-credentials: false`, a job timeout and a concurrency group
+- [x] 2.2 In `pr-sentinel.yml`, run `git diff` as its own command, audit each added or changed Python file by its name, post the violation comment only for a violation report, remove the label before the audit, and set `persist-credentials: false`, a job timeout and a concurrency group
   - Verification: `$ actionlint .github/workflows/pr-sentinel.yml`
-- [x] 2.3 Say in `CONTRIBUTING.md` that a failed run removes the label
+- [x] 2.3 Say in `CONTRIBUTING.md` that each run removes the label first
   - Verification: `$ python tools/docs_validator.py --strict`
 - [x] 2.4 Check the two workflows and the workflow contracts
   - Verification: `$ zizmor --offline .github/workflows/pr-sentinel.yml .github/workflows/recursive-hardening.yml` and `$ pytest -q tests/test_workflow_contracts.py`
