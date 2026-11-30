@@ -23,8 +23,8 @@ jobs:
     steps:
       - name: Remove Certified Label Before the Audit
         # The label of an earlier run does not certify this commit. Only a passed audit adds it
-        # again, so a job that starts and does not pass leaves no label, however it ends. A fork
-        # pull request gets no label: its token cannot write one (see the step that adds it).
+        # again, so after this step a job that does not pass leaves no label, however it ends. A
+        # fork pull request gets no label: its token cannot write one (see the step that adds it).
         if: github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:

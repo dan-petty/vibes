@@ -6,7 +6,7 @@
 - **The violation report of the sentinel decides the comment.** The sentinel exits 1 for a violation and for a crash. It prints the line that holds `architectural invariant violation(s):` on standard output only for violations, and a traceback goes to standard error. If the text of that line changes, the job still fails, and only the comment is absent.
 - **One `git diff` command selects the files.** It needs no pipe and no guard, so `bash -e` stops the step on its failure. The pathspec `*.py` selects the Python files and `--diff-filter=d` leaves out the deleted files.
 - **A file name is data.** `-z` and `xargs -0` keep each name as it is, and `--` ends the options of the sentinel. Without them Git quotes a non-ASCII name, which no file has, and a name that starts with `-` can disable a rule.
-- **The first step removes the label.** The last step adds it only after a passed audit. Thus no condition must list the ways in which a job does not pass: after this step, a failure, a cancellation, a timeout and a lost runner all leave no label. The label is also absent while the audit runs. A run that ends before its first step changes no label.
+- **The first step removes the label.** The last step adds it only after a passed audit. Thus no condition must list the ways in which a job does not pass: after this step, a failure, a cancellation, a timeout and a lost runner all leave no label. The label is also absent while the audit runs. A job that ends before this step is complete can keep the label. If a newer run ends it, the newer run removes the label.
 - **The label step lists the labels before it removes one.** The removal of an absent label is an API error.
 
 ## Rejected alternatives
