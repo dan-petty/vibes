@@ -1,0 +1,13 @@
+# Tasks
+
+## 1. Probe the engine limits and skip with the engine error
+
+Kind: other. Reads: `examples/ephemeral-container-sandbox/sandbox.py`, `observations/systems/05-rootless-container-sandboxing-and-process-group-containment.md`. Changes: `examples/ephemeral-container-sandbox/test_sandbox.py`.
+
+- [x] 1.1 Edit `examples/ephemeral-container-sandbox/test_sandbox.py`. (1) Extend `_FAKE_ENGINE` so that, on `run`, it writes the text of FAKE_ENGINE_RUN_STDERR to stderr and exits with FAKE_ENGINE_RUN_STATUS (default 0), after the sleep. (2) Add `_limit_probe_policy(engine)`: it returns a `SandboxSecurityPolicy` with the `memory_limit_mb`, `cpu_quota` and `pids_limit` of `demo_policy(engine)` and `timeout_seconds=30.0`. (3) Add `_limit_problem(engine)`: it runs `ContainerSandboxHarness(policy=_limit_probe_policy(engine), container_engine=engine).run_python_code("print(1)")` and returns the stderr (cut to 256 characters) when the exit code is not 0 or the run timed out, else None. (4) Add `_run_demo_in_container(engine)`: it calls `_image_problem` and `_limit_problem`, calls `pytest.skip` with the engine name and the text of each problem, and otherwise returns `run_benchmark_matrix(ContainerSandboxHarness(policy=demo_policy(engine), container_engine=engine))`. (5) Make `test_the_demo_payloads_pass_in_a_container` call `_run_demo_in_container(_LIVE_ENGINE)` and give the failed payloads, with their detail, as the assertion message. (6) Write these offline tests first and watch each fail: a test that uses `fake_engine` with FAKE_ENGINE_RUN_STATUS=1 and FAKE_ENGINE_RUN_STDERR=`crun: cannot set limits without cgroups`, and asserts that `_limit_problem("docker")` contains that text; a test that asserts the probe policy equals the three limits of `demo_policy("docker")` and has a `timeout_seconds` of at least 30.0; a test that replaces `_limit_problem` and `_image_problem` with fakes and `run_benchmark_matrix` with a recorder, and asserts that `_run_demo_in_container("docker")` raises `pytest.skip.Exception` with the text and the recorder has no call; and a test where the fakes return None and the recorder returns three passing payloads, and asserts that the recorder gets one call with a `ContainerSandboxHarness` whose `engine` is `docker` and whose policy equals `demo_policy("docker")`
+  - Verification: `$ uv run devops ci test examples/ephemeral-container-sandbox/test_sandbox.py` passes
+
+## Criteria
+
+- Group 1: On a host whose engine cannot set resource limits, the result of the test names the error of the engine.
+- Group 1: On a host whose engine can set the limits, the three payloads still run in a real container and pass.

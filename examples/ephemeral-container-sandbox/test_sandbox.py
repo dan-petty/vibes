@@ -299,6 +299,8 @@ with open({log!r}, "a", encoding="utf-8") as log:
     log.write(json.dumps(sys.argv[1:]) + "\\n")
 if sys.argv[1] == "run":
     time.sleep(float(os.environ.get("FAKE_ENGINE_RUN_SECONDS", "0")))
+    sys.stderr.write(os.environ.get("FAKE_ENGINE_RUN_STDERR", ""))
+    sys.exit(int(os.environ.get("FAKE_ENGINE_RUN_STATUS", "0")))
 sys.exit(int(os.environ.get("FAKE_ENGINE_KILL_STATUS", "0")) if sys.argv[1] == "kill" else 0)
 """
 
@@ -406,11 +408,105 @@ def _image_problem(engine: str) -> str | None:
     return None if pulled.returncode == 0 else pulled.stderr.strip()[:256]
 
 
+def _limit_probe_policy(engine: str) -> SandboxSecurityPolicy:
+    """Return the demo limits with a timeout that gives a cold container start room."""
+    demo = demo_policy(engine)
+    return SandboxSecurityPolicy(
+        memory_limit_mb=demo.memory_limit_mb,
+        cpu_quota=demo.cpu_quota,
+        pids_limit=demo.pids_limit,
+        timeout_seconds=30.0,
+    )
+
+
+def _limit_problem(engine: str) -> str | None:
+    """Return the engine error when a container with the demo limits does not start, else None.
+
+    The benchmark matrix returns no stderr, so a host that cannot set limits would show
+    only a failed payload. The probe runs first and keeps the engine's own words.
+    """
+    harness = ContainerSandboxHarness(policy=_limit_probe_policy(engine), container_engine=engine)
+    result = harness.run_python_code("print(1)")
+    if result.exit_code == 0 and not result.timed_out:
+        return None
+    return result.stderr.strip()[:256] or f"exit code {result.exit_code} with no stderr"
+
+
+def _run_demo_in_container(engine: str) -> list[tuple[str, bool, str]]:
+    """Run the demo payloads in a container, or skip with the engine error when it cannot."""
+    for label, problem in (
+        (f"supply {CONTAINER_IMAGE}", _image_problem(engine)),
+        ("set the demo resource limits", _limit_problem(engine)),
+    ):
+        if problem:
+            pytest.skip(f"{engine} cannot {label}: {problem}")
+    return run_benchmark_matrix(ContainerSandboxHarness(policy=demo_policy(engine), container_engine=engine))
+
+
 @pytest.mark.skipif(_LIVE_ENGINE == "simulator", reason="no container engine: neither docker nor podman is on PATH")
 def test_the_demo_payloads_pass_in_a_container() -> None:
     """Executed, not declared: the three demo payloads run in a real container."""
-    problem = _image_problem(_LIVE_ENGINE)
-    if problem:
-        pytest.skip(f"{_LIVE_ENGINE} cannot supply {CONTAINER_IMAGE}: {problem}")
-    matrix = run_benchmark_matrix(ContainerSandboxHarness(policy=demo_policy(_LIVE_ENGINE)))
-    assert [(name, passed) for name, passed, _ in matrix] == [(name, True) for name, _, _ in matrix]
+    matrix = _run_demo_in_container(_LIVE_ENGINE)
+    failed = [(name, detail) for name, passed, detail in matrix if not passed]
+    assert failed == [], f"payloads failed in {_LIVE_ENGINE}: {failed}"
+
+
+# --- The limit probe and the demo helper, driven by fakes -------------------------------
+
+_LIMIT_ERROR = "crun: cannot set limits without cgroups"
+
+
+def test_the_limit_probe_returns_the_engine_error(fake_engine: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A host that refuses the limits must name the engine error, not only the payload."""
+    monkeypatch.setenv("FAKE_ENGINE_RUN_STATUS", "1")
+    monkeypatch.setenv("FAKE_ENGINE_RUN_STDERR", _LIMIT_ERROR)
+    problem = _limit_problem("docker")
+    assert (problem is not None and _LIMIT_ERROR in problem, len(_engine_calls(fake_engine))) == (True, 1)
+
+
+def test_the_limit_probe_reports_no_error_when_the_engine_starts(fake_engine: Path) -> None:
+    """An engine that starts the limited container has no limit problem."""
+    assert _limit_problem("docker") is None
+
+
+def test_the_limit_probe_policy_keeps_the_demo_limits() -> None:
+    """The probe must apply the cgroup limits of the demo, and give a cold start room."""
+    probe, demo = _limit_probe_policy("docker"), demo_policy("docker")
+    assert ((probe.memory_limit_mb, probe.cpu_quota, probe.pids_limit), probe.timeout_seconds >= 30.0) == (
+        (demo.memory_limit_mb, demo.cpu_quota, demo.pids_limit), True,
+    )
+
+
+def _patch_demo_steps(
+    monkeypatch: pytest.MonkeyPatch, limit: str | None, matrix: list[tuple[str, bool, str]],
+) -> list[ContainerSandboxHarness]:
+    """Replace both probes and the matrix runner; return the harnesses the runner got."""
+    module = sys.modules[__name__]
+    harnesses: list[ContainerSandboxHarness] = []
+
+    def record(harness: ContainerSandboxHarness) -> list[tuple[str, bool, str]]:
+        harnesses.append(harness)
+        return matrix
+
+    monkeypatch.setattr(module, "_image_problem", lambda engine: None)
+    monkeypatch.setattr(module, "_limit_problem", lambda engine: limit)
+    monkeypatch.setattr(module, "run_benchmark_matrix", record)
+    return harnesses
+
+
+def test_a_limit_failure_skips_the_demo_and_runs_no_payload(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A host that cannot set limits skips with the engine error and runs no payload."""
+    harnesses = _patch_demo_steps(monkeypatch, _LIMIT_ERROR, [])
+    with pytest.raises(pytest.skip.Exception, match=_LIMIT_ERROR):
+        _run_demo_in_container("docker")
+    assert harnesses == []
+
+
+def test_a_limited_engine_runs_the_demo_with_the_demo_policy(
+    fake_engine: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With no limit problem, the matrix runs once with the demo policy on that engine."""
+    matrix = [("one", True, "1ms"), ("two", True, "1ms"), ("three", True, "1ms")]
+    harnesses = _patch_demo_steps(monkeypatch, None, matrix)
+    result = _run_demo_in_container("docker")
+    assert (result, [(h.engine, h.policy) for h in harnesses]) == (matrix, [("docker", demo_policy("docker"))])
